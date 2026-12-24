@@ -485,6 +485,39 @@ IS_SLOT_DEVICE=0;`;
     expect(fs.writeFileSync).toHaveBeenCalled();
   });
 
+  it('sets only the requested device name in anykernel.sh', async () => {
+    const config = { ...baseConfig, anykernel3Device: 'ice' };
+    const originalContent = `device.name1=maguro
+device.name2=toro
+device.name3=toroplus
+device.name4=tuna
+device.name5=
+`;
+
+    vi.mocked(fs.existsSync).mockImplementation((p) => {
+      const path = String(p);
+      return path.includes('anykernel.sh') || path.includes('Image');
+    });
+    vi.mocked(fs.statSync).mockReturnValue({ isDirectory: () => false } as fs.Stats);
+    vi.mocked(fs.readFileSync).mockReturnValue(originalContent);
+    vi.mocked(fs.writeFileSync).mockImplementation((_path, content) => {
+      expect(content).toBe(`device.name1=ice
+device.name2=
+device.name3=
+device.name4=
+device.name5=
+`);
+    });
+    vi.mocked(fs.copyFileSync).mockImplementation(() => undefined);
+    vi.mocked(fs.readdirSync).mockReturnValue(['anykernel.sh', 'Image'] as any);
+    vi.mocked(fs.cpSync).mockImplementation(() => undefined);
+    vi.mocked(exec.exec).mockResolvedValue(0);
+
+    await packageAnyKernel3(config);
+
+    expect(fs.writeFileSync).toHaveBeenCalled();
+  });
+
   it('handles missing DTBO and DTB files gracefully', async () => {
     vi.mocked(fs.existsSync).mockImplementation((p) => {
       const path = String(p);

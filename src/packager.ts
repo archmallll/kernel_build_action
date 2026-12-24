@@ -10,6 +10,7 @@ export interface PackageConfig {
   arch: string;
   anykernel3: boolean;
   anykernel3Url?: string;
+  anykernel3Device?: string;
   bootimgUrl?: string;
   buildDir: string;
   release?: boolean;
@@ -143,19 +144,46 @@ export async function packageAnyKernel3(config: PackageConfig): Promise<void> {
     await exec.exec('git', ['clone', '--', config.anykernel3Url, anykernelDir]);
   } else {
     await exec.exec('git', ['clone', '--', 'https://github.com/osm0sis/AnyKernel3', anykernelDir]);
+  }
 
-    // Modify anykernel.sh for generic use
-    const anykernelSh = path.join(anykernelDir, 'anykernel.sh');
-    if (fs.existsSync(anykernelSh)) {
-      let content = fs.readFileSync(anykernelSh, 'utf-8');
+  const anykernelSh = path.join(anykernelDir, 'anykernel.sh');
+  if (fs.existsSync(anykernelSh)) {
+    let content = fs.readFileSync(anykernelSh, 'utf-8');
+    if (!config.anykernel3Url) {
+      // Modify the default script for generic use.
       content = content.replace(
         /BLOCK=\/dev\/block\/platform\/omap\/omap_hsmmc\.0\/by-name\/boot;/g,
         'BLOCK=auto;'
       );
       content = content.replace(/do\.devicecheck=1/g, 'do.devicecheck=0');
       content = content.replace(/IS_SLOT_DEVICE=0;/g, 'IS_SLOT_DEVICE=auto;');
+    }
+    if (config.anykernel3Device) {
+      if (!/^[A-Za-z0-9._-]+$/.test(config.anykernel3Device)) {
+        throw new Error(
+          'anykernel3-device must contain only letters, numbers, dots, underscores, or hyphens'
+        );
+      }
+
+      let deviceNameSet = false;
+      content = content.replace(/^device\.name([1-5])=.*$/gm, (_line, index: string) => {
+        if (!deviceNameSet) {
+          deviceNameSet = true;
+          return `device.name${index}=${config.anykernel3Device}`;
+        }
+        return `device.name${index}=`;
+      });
+      if (!deviceNameSet) {
+        throw new Error(
+          'anykernel3-device was set, but anykernel.sh has no device.name1-5 properties'
+        );
+      }
+    }
+    if (!config.anykernel3Url || config.anykernel3Device) {
       fs.writeFileSync(anykernelSh, content);
     }
+  } else if (config.anykernel3Device) {
+    throw new Error('anykernel3-device was set, but anykernel.sh is missing');
   }
 
   // Find and copy kernel image

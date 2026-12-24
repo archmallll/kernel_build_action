@@ -160,6 +160,9 @@ inputs:
   anykernel3-url:
     description: 'URL of custom AnyKernel3 repository'
     required: false
+  anykernel3-device:
+    description: 'Device codename written to AnyKernel3 device.name properties'
+    required: false
   bootimg-url:
     description: 'URL to download the original boot.img file'
     required: false

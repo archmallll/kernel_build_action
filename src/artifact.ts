@@ -32,15 +32,7 @@ export async function uploadArtifacts(config: ArtifactConfig): Promise<void> {
 
   core.startGroup(`Uploading artifact: ${artifactName}`);
 
-  // Get all files in build directory
-  const files: string[] = [];
-  for (const entry of entries) {
-    const fullPath = path.join(config.buildDir, entry);
-    const stat = fs.statSync(fullPath);
-    if (stat.isFile()) {
-      files.push(fullPath);
-    }
-  }
+  const files = collectFiles(config.buildDir);
 
   if (files.length === 0) {
     throw new Error('No files to upload');
@@ -79,21 +71,13 @@ export function getArtifactInfo(buildDir: string): { name: string; size: number 
     return [];
   }
 
-  const info: { name: string; size: number }[] = [];
-  const entries = fs.readdirSync(buildDir);
-
-  for (const entry of entries) {
-    const fullPath = path.join(buildDir, entry);
-    const stat = fs.statSync(fullPath);
-    if (stat.isFile()) {
-      info.push({
-        name: entry,
-        size: stat.size,
-      });
-    }
-  }
-
-  return info;
+  return collectFiles(buildDir).map((file) => {
+    const stat = fs.statSync(file);
+    return {
+      name: path.relative(buildDir, file),
+      size: stat.size,
+    };
+  });
 }
 
 /**
@@ -116,4 +100,20 @@ export function logArtifacts(buildDir: string): void {
     const sizeInMB = (item.size / 1024 / 1024).toFixed(2);
     core.info(`  - ${item.name} (${sizeInMB} MB)`);
   }
+}
+
+function collectFiles(directory: string): string[] {
+  const files: string[] = [];
+
+  for (const entry of fs.readdirSync(directory)) {
+    const fullPath = path.join(directory, entry);
+    const stat = fs.statSync(fullPath);
+    if (stat.isDirectory?.()) {
+      files.push(...collectFiles(fullPath));
+    } else if (stat.isFile()) {
+      files.push(fullPath);
+    }
+  }
+
+  return files;
 }

@@ -26,4 +26,5 @@ jobs:
           android-version: '12'
           aosp-clang-version: r383902
           anykernel3: true
+          anykernel3-device: ice
           ksu: false

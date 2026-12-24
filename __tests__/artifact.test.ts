@@ -95,6 +95,34 @@ describe('uploadArtifacts', () => {
     );
   });
 
+  it('uploads files from AnyKernel3 subdirectories', async () => {
+    const config = { ...baseConfig, anykernel3: true };
+
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readdirSync).mockImplementation((directory) => {
+      if (String(directory) === '/build') return ['anykernel.sh', 'tools'] as any;
+      return ['ak3-core.sh'] as any;
+    });
+    vi.mocked(fs.statSync).mockImplementation((file) => {
+      const isDirectory = String(file) === '/build/tools';
+      return {
+        isDirectory: () => isDirectory,
+        isFile: () => !isDirectory,
+      } as fs.Stats;
+    });
+
+    const mockUpload = vi.fn().mockResolvedValue(undefined);
+    mockArtifactClientUpload(mockUpload);
+
+    await uploadArtifacts(config);
+
+    expect(mockUpload).toHaveBeenCalledWith(
+      'Anykernel3-flasher',
+      ['/build/anykernel.sh', '/build/tools/ak3-core.sh'],
+      '/build'
+    );
+  });
+
   it('throws error when no files to upload', async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readdirSync).mockReturnValue(['subdir'] as any);
