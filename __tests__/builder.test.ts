@@ -1449,6 +1449,7 @@ describe('System toolchain architecture-specific defaults', () => {
           'CROSS_COMPILE=/gcc-32/bin/arm-linux-androideabi-4.9-',
           'CLANG_TRIPLE=arm-linux-gnueabihf-',
           'OBJCOPY=llvm-objcopy',
+          'LD=ld.lld',
         ])
       );
       expect(makeArgs).not.toContain('CROSS_COMPILE=/gcc-64/bin/aarch64-linux-android-4.9-');

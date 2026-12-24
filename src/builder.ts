@@ -136,6 +136,7 @@ export async function buildKernel(config: BuildConfig): Promise<boolean> {
     'O=out',
     'all',
     ...(config.arch === 'arm' && config.toolchain.clangPath ? ['OBJCOPY=llvm-objcopy'] : []),
+    ...(config.arch === 'arm' && config.toolchain.clangPath ? ['LD=ld.lld'] : []),
     ...safeExtraArgs,
   ];
 
