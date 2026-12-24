@@ -1,0 +1,29 @@
+name: Build ice-s-oss ARMv7 kernel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-kernel:
+    name: Build Xiaomi ice kernel
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout build action
+        uses: actions/checkout@v7
+
+      - name: Build kernel
+        uses: ./
+        with:
+          kernel-url: https://github.com/archmallll/Xiaomi_Kernel_OpenSource
+          kernel-branch: ice-s-oss
+          config: ice_defconfig
+          arch: arm
+          aosp-gcc: true
+          aosp-clang: true
+          android-version: '12'
+          aosp-clang-version: r383902
+          anykernel3: true
+          ksu: false
