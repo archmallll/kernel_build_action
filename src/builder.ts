@@ -52,12 +52,12 @@ export async function buildKernel(config: BuildConfig): Promise<boolean> {
     cmdCc = 'clang';
 
     if (config.toolchain.gcc64Path || config.toolchain.gcc32Path) {
-      if (config.toolchain.gcc64Path && config.toolchain.gcc64Prefix) {
-        cmdCrossCompile = path.join(
-          config.toolchain.gcc64Path,
-          'bin',
-          `${config.toolchain.gcc64Prefix}-`
-        );
+      const gccPrimaryPath =
+        config.arch === 'arm' ? config.toolchain.gcc32Path : config.toolchain.gcc64Path;
+      const gccPrimaryPrefix =
+        config.arch === 'arm' ? config.toolchain.gcc32Prefix : config.toolchain.gcc64Prefix;
+      if (gccPrimaryPath && gccPrimaryPrefix) {
+        cmdCrossCompile = path.join(gccPrimaryPath, 'bin', `${gccPrimaryPrefix}-`);
       }
       if (config.toolchain.gcc32Path && config.toolchain.gcc32Prefix) {
         cmdCrossCompileArm32 = path.join(
@@ -69,7 +69,15 @@ export async function buildKernel(config: BuildConfig): Promise<boolean> {
     }
   } else if (config.toolchain.gcc64Path || config.toolchain.gcc32Path) {
     // Use GCC only
-    if (config.toolchain.gcc64Path && config.toolchain.gcc64Prefix) {
+    const gccPrimaryPath =
+      config.arch === 'arm' ? config.toolchain.gcc32Path : config.toolchain.gcc64Path;
+    const gccPrimaryPrefix =
+      config.arch === 'arm' ? config.toolchain.gcc32Prefix : config.toolchain.gcc64Prefix;
+    if (gccPrimaryPath && gccPrimaryPrefix) {
+      cmdCc = path.join(gccPrimaryPath, 'bin', `${gccPrimaryPrefix}-gcc`);
+      cmdCrossCompile = `${gccPrimaryPrefix}-`;
+      cmdPath = path.join(gccPrimaryPath, 'bin');
+    } else if (config.toolchain.gcc64Path && config.toolchain.gcc64Prefix) {
       cmdCc = path.join(config.toolchain.gcc64Path, 'bin', `${config.toolchain.gcc64Prefix}-gcc`);
       cmdCrossCompile = `${config.toolchain.gcc64Prefix}-`;
       cmdPath = path.join(config.toolchain.gcc64Path, 'bin');
